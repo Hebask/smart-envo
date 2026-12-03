@@ -1,15 +1,9 @@
 import argparse
 import sqlite3
 import time
-import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from app import create_app
-from app.categorizer import detect
+from smartfirewall import create_app
+from smartfirewall.categorizer import detect
 
 VALID_CATEGORIES = {
     "Social",
@@ -48,7 +42,8 @@ def main():
 
         limit_sql = "" if args.limit <= 0 else f"LIMIT {int(args.limit)}"
 
-        rows = cur.execute(f"""
+        rows = cur.execute(
+            f"""
             SELECT lower(trim(domain)) AS domain, COUNT(*) AS n
             FROM activity_logs
             WHERE trim(COALESCE(domain,'')) <> ''
@@ -56,7 +51,9 @@ def main():
             GROUP BY lower(trim(domain))
             ORDER BY n DESC, domain ASC
             {limit_sql}
-        """, (f"-{int(args.days)} days",)).fetchall()
+        """,
+            (f"-{int(args.days)} days",),
+        ).fetchall()
 
         domains = [r["domain"] for r in rows if r["domain"]]
         print(f"recent_distinct_domains={len(domains)} days={args.days}")
@@ -77,12 +74,15 @@ def main():
                 if app_name == "Unclassified" and category == "Other":
                     unresolved += 1
 
-                cur.execute("""
+                cur.execute(
+                    """
                     UPDATE activity_logs
                     SET app_name=?, category=?
                     WHERE lower(trim(domain))=?
                       AND datetime(replace(substr(ts,1,19),'T',' ')) >= datetime('now', ?)
-                """, (app_name, category, domain, f"-{int(args.days)} days"))
+                """,
+                    (app_name, category, domain, f"-{int(args.days)} days"),
+                )
                 conn.commit()
 
                 updated_domains += 1
@@ -105,16 +105,19 @@ def main():
         print(f"unresolved_domains={unresolved}")
 
         print("\ncategory_distribution_last_window:")
-        rows = cur.execute("""
+        rows = cur.execute(
+            """
             SELECT category, COUNT(*) AS n
             FROM activity_logs
             WHERE datetime(replace(substr(ts,1,19),'T',' ')) >= datetime('now', ?)
             GROUP BY category
             ORDER BY n DESC, category ASC
-        """, (f"-{int(args.days)} days",)).fetchall()
+        """,
+            (f"-{int(args.days)} days",),
+        ).fetchall()
 
         for r in rows:
-            print(f'{r["category"]}: {r["n"]}')
+            print(f"{r['category']}: {r['n']}")
 
         conn.close()
 

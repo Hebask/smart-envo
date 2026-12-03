@@ -1,10 +1,12 @@
-import os
 import hmac
-import requests
-from flask_dance.contrib.google import make_google_blueprint, google
-from flask import Flask, render_template, redirect, url_for, request, session, jsonify, Response
+import os
 from functools import wraps
+
+import requests
+from flask import Flask, Response, jsonify, redirect, render_template, request, session, url_for
+from flask_dance.contrib.google import google, make_google_blueprint
 from werkzeug.middleware.proxy_fix import ProxyFix
+
 
 def _load_local_env():
     env_path = os.path.join(os.path.dirname(__file__), ".env")
@@ -53,7 +55,9 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 app.config["PREFERRED_URL_SCHEME"] = "https"
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SESSION_COOKIE_SECURE"] = os.getenv("SESSION_COOKIE_SECURE", "false").strip().lower() == "true"
+app.config["SESSION_COOKIE_SECURE"] = (
+    os.getenv("SESSION_COOKIE_SECURE", "false").strip().lower() == "true"
+)
 
 google_bp = make_google_blueprint(
     client_id=GOOGLE_CLIENT_ID,
@@ -62,7 +66,7 @@ google_bp = make_google_blueprint(
         "openid",
         "https://www.googleapis.com/auth/userinfo.email",
         "https://www.googleapis.com/auth/userinfo.profile",
-    ]
+    ],
 )
 app.register_blueprint(google_bp, url_prefix="/login")
 
@@ -98,6 +102,7 @@ def login_required(f):
         if not session.get("logged_in"):
             return redirect(url_for("login"))
         return f(*args, **kwargs)
+
     return wrapper
 
 
@@ -113,16 +118,22 @@ def login():
 
     if request.method == "POST":
         if not LOCAL_LOGIN_ENABLED:
-            return render_template("login.html", **login_page_context(error="Local login is disabled."))
+            return render_template(
+                "login.html", **login_page_context(error="Local login is disabled.")
+            )
 
         email = (request.form.get("email") or "").strip().lower()
         password = request.form.get("password") or ""
 
         if not email or not password:
-            return render_template("login.html", **login_page_context(error="Email and password are required."))
+            return render_template(
+                "login.html", **login_page_context(error="Email and password are required.")
+            )
 
         if email != LOCAL_ADMIN_EMAIL or not hmac.compare_digest(password, LOCAL_ADMIN_PASSWORD):
-            return render_template("login.html", **login_page_context(error="Invalid email or password."))
+            return render_template(
+                "login.html", **login_page_context(error="Invalid email or password.")
+            )
 
         try:
             check = requests.get(
@@ -131,11 +142,19 @@ def login():
                 timeout=10,
             )
         except requests.RequestException:
-            return render_template("login.html", **login_page_context(error="Could not verify your account with smart-envo backend."))
+            return render_template(
+                "login.html",
+                **login_page_context(
+                    error="Could not verify your account with smart-envo backend."
+                ),
+            )
 
         if check.status_code != 200:
             session.clear()
-            return render_template("login.html", **login_page_context(error="This account is not authorized in smart-envo backend."))
+            return render_template(
+                "login.html",
+                **login_page_context(error="This account is not authorized in smart-envo backend."),
+            )
 
         session["logged_in"] = True
         session["user"] = email
@@ -150,20 +169,26 @@ def google_login():
         return redirect(url_for("dashboard"))
 
     if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
-        return render_template("login.html", **login_page_context(error="Google login is not configured yet."))
+        return render_template(
+            "login.html", **login_page_context(error="Google login is not configured yet.")
+        )
 
     if not google.authorized:
         return redirect(url_for("google.login"))
 
     resp = google.get("/oauth2/v2/userinfo")
     if not resp.ok:
-        return render_template("login.html", **login_page_context(error="Failed to fetch Google user info."))
+        return render_template(
+            "login.html", **login_page_context(error="Failed to fetch Google user info.")
+        )
 
     user_info = resp.json()
     email = (user_info.get("email") or "").strip().lower()
 
     if not email:
-        return render_template("login.html", **login_page_context(error="Google account email not found."))
+        return render_template(
+            "login.html", **login_page_context(error="Google account email not found.")
+        )
 
     try:
         check = requests.get(
@@ -172,11 +197,17 @@ def google_login():
             timeout=10,
         )
     except requests.RequestException:
-        return render_template("login.html", **login_page_context(error="Could not verify your account with smart-envo backend."))
+        return render_template(
+            "login.html",
+            **login_page_context(error="Could not verify your account with smart-envo backend."),
+        )
 
     if check.status_code != 200:
         session.clear()
-        return render_template("login.html", **login_page_context(error="This Google account is not authorized for smart-envo."))
+        return render_template(
+            "login.html",
+            **login_page_context(error="This Google account is not authorized for smart-envo."),
+        )
 
     session["logged_in"] = True
     session["user"] = email
@@ -194,7 +225,9 @@ def template_context(active_page=None, **extra):
     return {
         "active_page": active_page,
         "api_base": "",
-        "user_email": (session.get("user_email") or session.get("user") or session.get("email") or ""),
+        "user_email": (
+            session.get("user_email") or session.get("user") or session.get("email") or ""
+        ),
         **extra,
     }
 
@@ -231,6 +264,7 @@ def proxy_api(path):
     headers = [(k, v) for k, v in resp.headers.items() if k.lower() not in excluded]
 
     return Response(resp.content, resp.status_code, headers)
+
 
 @app.route("/dashboard")
 @login_required
@@ -318,7 +352,9 @@ def profiles():
 @app.route("/profiles/<int:profile_id>")
 @login_required
 def profile_detail(profile_id):
-    return render_template("profile_detail.html", **template_context("profiles", profile_id=profile_id))
+    return render_template(
+        "profile_detail.html", **template_context("profiles", profile_id=profile_id)
+    )
 
 
 if __name__ == "__main__":

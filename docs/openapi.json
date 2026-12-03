@@ -1,0 +1,49 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Smart Envo software API",
+    "version": "0.1.0",
+    "description": "Endpoints exposed by the Flask and SQLite software mode."
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "summary": "Check process liveness",
+        "responses": {
+          "200": {
+            "description": "Process is running",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"ok": {"const": true}}, "required": ["ok"]}}}
+          }
+        }
+      }
+    },
+    "/api/ready": {
+      "get": {
+        "summary": "Check configured SQLite schema",
+        "responses": {
+          "200": {
+            "description": "SQLite is ready",
+            "content": {"application/json": {"schema": {"type": "object", "properties": {"ok": {"const": true}, "database": {"const": "ready"}}, "required": ["ok", "database"]}}}
+          },
+          "503": {"description": "SQLite is unavailable or the schema is uninitialized"}
+        }
+      }
+    },
+    "/api/me": {
+      "get": {
+        "summary": "Inspect the authenticated identity",
+        "security": [{"AdminKey": []}],
+        "responses": {
+          "200": {"description": "Authenticated identity", "content": {"application/json": {"schema": {"type": "object"}}}},
+          "401": {"description": "Credentials are missing or invalid"},
+          "404": {"description": "No active administrator is configured"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "AdminKey": {"type": "apiKey", "in": "header", "name": "X-API-Key"}
+    }
+  }
+}

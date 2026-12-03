@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools==80.10.2"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "smart-envo"
+version = "0.1.0"
+description = "A Flask and SQLite policy firewall API for Raspberry Pi"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+dependencies = [
+    "apscheduler>=3.11.2,<4",
+    "flask>=3.1.3,<4",
+    "gunicorn>=25.3,<26",
+    "openai>=2.30,<3",
+    "pydantic-settings>=2.7,<3",
+    "scapy>=2.7,<3",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.15,<2",
+    "pytest>=8.3,<10",
+    "pytest-cov>=6,<8",
+    "ruff>=0.15,<1",
+]
+
+[tool.setuptools.packages.find]
+where = ["smartfirewall-backend/src"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["smartfirewall-backend/src"]
+extend-exclude = ["smartfirewall-backend/app.py", "smartfirewall-frontend/apply_frontend_fixes.py"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["smartfirewall-backend/src"]
+check_untyped_defs = true
+warn_unused_ignores = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers -q"
+
+[tool.coverage.run]
+source = ["smartfirewall"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
