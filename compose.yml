@@ -1,0 +1,15 @@
+services:
+  api:
+    build: .
+    environment:
+      DB_PATH: /data/smartfirewall.db
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
+    ports:
+      - "127.0.0.1:${API_PORT:-5000}:5000"
+    volumes:
+      - software_state:/data
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  software_state:

@@ -42,3 +42,14 @@ exports/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local development and build output
+.venv/
+*.egg-info/
+.coverage
+coverage.xml
+htmlcov/
+dist/
+build/
+
+.local/
