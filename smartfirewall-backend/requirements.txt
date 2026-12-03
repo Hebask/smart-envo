@@ -45,7 +45,7 @@ markupsafe==3.0.4
     #   flask
     #   jinja2
     #   werkzeug
-openai==2.54.0
+openai==3.60.0
     # via smart-envo
 packaging==26.4
     # via gunicorn
